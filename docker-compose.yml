@@ -1,0 +1,35 @@
+name: braintraining
+
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: braintraining_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: sinapse
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sinapse_local_db}
+      POSTGRES_DB: sinapse
+    volumes:
+      - braintraining_db_data:/var/lib/postgresql/data
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sinapse -d sinapse"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  web:
+    build: .
+    container_name: braintraining_web
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://sinapse:${POSTGRES_PASSWORD:-sinapse_local_db}@db:5432/sinapse
+      COOKIE_SECURE: "false"
+    ports:
+      - "3400:3400"
+
+volumes:
+  braintraining_db_data:
