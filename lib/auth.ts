@@ -38,7 +38,7 @@ export async function createAuthSession(userId: string): Promise<void> {
     [userId, tokenHash, expiresAt.toISOString()]
   );
 
-  cookies().set(SESSION_COOKIE_NAME, rawToken, {
+  (await cookies()).set(SESSION_COOKIE_NAME, rawToken, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.COOKIE_SECURE === "true",
@@ -48,7 +48,7 @@ export async function createAuthSession(userId: string): Promise<void> {
 }
 
 export async function getAuthenticatedUser(): Promise<AuthUser | null> {
-  const rawToken = cookies().get(SESSION_COOKIE_NAME)?.value;
+  const rawToken = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
   if (!rawToken) return null;
 
   const tokenHash = hashToken(rawToken);
@@ -69,14 +69,14 @@ export async function getAuthenticatedUser(): Promise<AuthUser | null> {
 }
 
 export async function destroyCurrentSession(): Promise<void> {
-  const rawToken = cookies().get(SESSION_COOKIE_NAME)?.value;
+  const rawToken = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
   if (rawToken) {
     const tokenHash = hashToken(rawToken);
     await dbQuery(`DELETE FROM auth_sessions WHERE token_hash = $1`, [
       tokenHash,
     ]);
   }
-  cookies().set(SESSION_COOKIE_NAME, "", {
+  (await cookies()).set(SESSION_COOKIE_NAME, "", {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.COOKIE_SECURE === "true",
